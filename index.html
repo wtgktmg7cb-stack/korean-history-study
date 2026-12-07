@@ -1,0 +1,324 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한국사 기말고사 마스터</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101522;color:#edf2ff;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans KR",sans-serif}
+header{padding:25px 18px;background:linear-gradient(135deg,#253b73,#172344)}
+header h1{margin:0;font-size:25px}
+header p{color:#c5d3f4}
+main{max-width:850px;margin:auto;padding:16px}
+.card{background:#1b2435;border:1px solid #303e58;border-radius:16px;padding:17px;margin:13px 0}
+h2{font-size:19px;margin:5px 0 12px}
+h3{font-size:16px}
+.small{color:#aebbd1;font-size:13px;line-height:1.7}
+button{border:0;border-radius:10px;padding:12px 16px;background:#547cf2;color:white;font-weight:bold;font-size:14px;cursor:pointer}
+button:disabled{background:#414b5d;color:#aab2c1}
+.secondary{background:#303d54}
+.green{color:#6ee7ae}
+.progress{height:9px;background:#303a4c;border-radius:20px;overflow:hidden;margin:12px 0}
+.progress div{height:100%;background:#65a0ff;width:0}
+.unit{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.unit button{white-space:nowrap}
+.check{display:flex;align-items:center;gap:9px;margin:14px 0}
+.check input{width:20px;height:20px;accent-color:#668bff}
+#quiz{display:none}
+.option{display:block;text-align:left;width:100%;margin:9px 0;background:#2b3850;border:1px solid #43536e}
+.option.correct{background:#145b43}
+.option.wrong{background:#713a46}
+#feedback{line-height:1.8;margin:14px 0}
+.tag{display:inline-block;background:#344d7e;padding:5px 9px;border-radius:20px;font-size:12px}
+a{color:#9ebaff}
+footer{text-align:center;color:#8492a9;padding:30px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>📚 한국사 기말고사 마스터</h1>
+<p>시험 범위 완전 정복 · 암기부터 실전까지</p>
+<div class="progress"><div id="totalBar"></div></div>
+<div id="totalText">암기 완료 0 / 5 단원</div>
+</header>
+<main>
+<section class="card">
+<h2>🎯 나의 학습 현황</h2>
+<div id="status">아직 학습을 시작하지 않았어!</div>
+<p class="small">단원 내용을 먼저 학습하고 암기 완료를 체크하면 문제 풀이가 열려.</p>
+</section>
+
+<section id="units"></section>
+
+<section class="card">
+<h2>🎬 시험 범위 영상</h2>
+<p class="small">선생님이 제공한 영상 8개를 단원 공부와 함께 활용해 봐.</p>
+<div id="videos"></div>
+</section>
+
+<section class="card" id="examCard">
+<h2>🏆 실전 모의고사</h2>
+<p class="small">5개 단원의 암기를 모두 완료하면 모의고사를 시작할 수 있어.</p>
+<button id="examButton" onclick="startExam()" disabled>실전 모의고사 시작</button>
+</section>
+
+<section class="card">
+<h2>📝 오답 노트</h2>
+<div id="wrongList" class="small">아직 틀린 문제가 없어.</div>
+<button class="secondary" onclick="reviewWrong()">오답 다시 풀기</button>
+</section>
+
+<section id="quiz" class="card">
+<div class="tag" id="quizTag">문제</div>
+<h2 id="question"></h2>
+<div id="options"></div>
+<div id="feedback"></div>
+<div class="small" id="count"></div>
+<button id="nextButton" onclick="nextQuestion()" style="display:none">다음 문제 →</button>
+<button class="secondary" onclick="closeQuiz()">학습 화면으로 돌아가기</button>
+</section>
+</main>
+<footer>한국사 기말고사 마스터 · 나만의 공부 기록</footer>
+
+<script>
+const videos=[
+["영상 1","https://youtu.be/4RhbMjMmW88"],
+["영상 2","https://youtu.be/_5OCRG6N0zQ"],
+["영상 3","https://youtu.be/pt22RdlR0Rg"],
+["영상 4","https://youtu.be/YDAfUlkdNG4"],
+["영상 5","https://youtu.be/2gwyQRBvAmk"],
+["영상 6","https://youtu.be/ZeEjr3pliUs"],
+["영상 7","https://youtu.be/FqsJ8hfq7mc"],
+["영상 8","https://youtu.be/nQh4Ve5FStc"]
+];
+
+const units=[
+{
+title:"1. 남북 분단의 배경과 과정",
+summary:[
+"① 국제적 배경: 제2차 세계 대전 이후 미국(자유주의 진영)과 소련(공산주의 진영)을 중심으로 냉전 체제가 형성되었다.",
+"② 냉전 체제의 심화: 미국과 소련이 북위 38도선을 경계로 한반도를 나누어 점령하고 각각 군정을 실시하였다.",
+"③ 국내적 배경: 민족 내부의 응집력 부족과 좌우 이념 갈등, 신탁 통치 논쟁이 발생하였다.",
+"④ 1945년 12월 모스크바 3국 외상 회의에서 한반도 신탁 통치가 결정되었다.",
+"⑤ 미소 공동 위원회: 한반도 임시 정부 수립을 논의했으나 합의에 실패하였다.",
+"⑥ 1948년 5·10 총선거 실시 → 대한민국 정부 수립(8월 15일) → 북한 정권 수립(9월 9일).",
+"⑦ 1950년 6·25 전쟁 발발 → 1953년 7월 27일 정전 협정 체결, 군사 분계선과 비무장 지대(DMZ) 설정."
+],
+questions:[
+["냉전 체제를 주도한 두 나라는?",["미국과 소련","영국과 프랑스","중국과 일본","한국과 미국"],0,"제2차 세계 대전 이후 미국과 소련을 중심으로 냉전 체제가 형성되었다."],
+["한반도를 분할하는 기준이 된 선은?",["북위 38도선","북위 20도선","휴전선","압록강"],0,"미국과 소련은 북위 38도선을 기준으로 한반도를 나누어 점령하였다."],
+["1945년 12월 개최된 회의는?",["모스크바 3국 외상 회의","얄타 회담","포츠담 회담","제네바 회담"],0,"모스크바 3국 외상 회의에서 한반도의 신탁 통치 문제가 결정되었다."],
+["대한민국 정부가 수립된 날짜는?",["1948년 8월 15일","1945년 8월 15일","1948년 9월 9일","1953년 7월 27일"],0,"1948년 8월 15일 대한민국 정부가 수립되었다."],
+["북한 정권 수립 날짜는?",["1948년 9월 9일","1948년 8월 15일","1945년 8월 15일","1950년 6월 25일"],0,"대한민국 정부 수립 이후인 1948년 9월 9일 북한 정권이 수립되었다."],
+["5·10 총선거의 결과로 수립된 정부는?",["대한민국 정부","북한 정권","임시 정부","미소 공동 위원회"],0,"1948년 5·10 총선거를 통해 대한민국 정부 수립의 기반이 마련되었다."],
+["6·25 전쟁의 정전 협정 체결 연도는?",["1953년","1950년","1948년","1960년"],0,"1953년 7월 27일 정전 협정이 체결되었다."],
+["정전 협정 이후 설정된 군사적 완충 지역은?",["비무장 지대(DMZ)","38도선","북방 한계선","한강"],0,"정전 협정으로 군사 분계선과 비무장 지대가 설정되었다."]
+]
+},
+{
+title:"2. 북한 사회의 변화와 경제",
+summary:[
+"① 경제 모습: 1960년대 이후 인민 경제 발전 6개년 계획 등을 추진하며 경제 개발을 시도하였다.",
+"② 외국 자본과 기술 도입을 위해 합영법(1984), 나진·선봉 자유 경제 무역 지대 설치(1991), 7·1 경제 관리 개선 조치(2002) 등을 추진하였다.",
+"③ 경제 특구와 경제 개발구: 외국의 자본과 기술을 끌어들이기 위해 나선 경제 무역 지대, 개성 공업 지구, 금강산 국제 관광 특구 등을 설치하였다.",
+"④ 경제적 한계: 과중한 국방비 부담, 에너지 부족, 산업 간 불균형, 국제 제재와 남북 경제 교류 축소 등으로 경제적 어려움이 발생하였다.",
+"⑤ 사회 모습: 집단주의에 기초한 사회주의적 생활 양식 유지, 에너지난과 식량난 심화, 장마당 등장.",
+"⑥ 인권 문제: 시민적·정치적 권리 보장이 미흡하여 국제 사회의 비판을 받았다.",
+"⑦ 핵 개발은 동아시아의 군비 경쟁과 군사적 긴장을 높이는 요인이 되었다."
+],
+questions:[
+["북한이 외국 자본과 기술 도입을 위해 제정한 법은?",["합영법","국가보안법","농지개혁법","반민족행위처벌법"],0,"1984년 합영법을 제정하여 외국 자본과 기술을 도입하려 하였다."],
+["2002년 북한의 경제 조치는?",["7·1 경제 관리 개선 조치","합영법","5개년 계획","토지 조사 사업"],0,"2002년 가격과 임금을 현실화하고 시장 경제 요소를 일부 도입하려 하였다."],
+["북한의 경제 특구에 해당하지 않는 것은?",["서울 경제 지구","나선 경제 무역 지대","개성 공업 지구","금강산 국제 관광 특구"],0,"서울 경제 지구는 자료에 제시된 북한의 경제 특구가 아니다."],
+["북한에서 자생적으로 생긴 시장은?",["장마당","공동 시장","자유 무역항","상설 국회"],0,"장마당은 북한 주민들이 물품을 거래하는 시장이다."],
+["북한 경제의 어려움에 해당하는 것은?",["에너지 부족","풍부한 에너지","산업 균형 발전","국제 교류 확대"],0,"에너지 부족과 과중한 국방비 부담 등이 경제 발전의 한계이다."],
+["북한의 핵 개발이 초래하는 문제는?",["동아시아 군사적 긴장 증가","국제 평화 완성","군비 경쟁 해소","경제 제재 해제"],0,"북한의 핵 개발은 주변국의 군비 경쟁과 군사적 긴장을 높인다."],
+["북한의 정치 체제와 관련된 특징은?",["주체사상","삼권분립","의회 중심 민주주의","다당제"],0,"북한은 주체사상을 중심으로 한 정치 체제를 유지하였다."]
+]
+},
+{
+title:"3. 통일의 필요성과 남북 대화",
+summary:[
+"① 민족적 측면: 민족의 이질화 현상을 극복하고 동질성을 회복할 수 있다.",
+"② 경제적 측면: 분단 비용을 절감하고 남북한의 자본·기술·자원·노동력을 결합할 수 있다.",
+"③ 지정학적 측면: 한반도와 태평양, 유라시아를 연결하는 지리적 이점을 활용할 수 있다.",
+"④ 세계 평화: 남북 분단에 따른 군사적 긴장을 해소하여 동아시아와 세계 평화에 기여할 수 있다.",
+"⑤ 분단 비용: 분단으로 인해 지속적으로 발생하는 군사비, 외교비, 사회적 갈등 등의 비용이다.",
+"⑥ 통일 비용: 통일 이후 제도와 사회 기반 시설을 통합하는 데 드는 비용이다.",
+"⑦ 통일 편익: 통일을 통해 얻을 수 있는 경제적·비경제적 이익이다.",
+"⑧ 1972년 7·4 남북 공동 성명: 자주·평화·민족 대단결의 통일 3대 원칙을 발표하였다.",
+"⑨ 1991년 남북 기본 합의서: 남북한이 상대방의 체제를 인정하고 존중하는 내용을 담았다.",
+"⑩ 2000년 6·15 남북 공동 선언: 최초의 남북 정상 회담 이후 남북 교류가 확대되었다.",
+"⑪ 2007년 10·4 남북 정상 선언, 2018년 판문점 선언 등으로 남북 관계 발전을 모색하였다."
+],
+questions:[
+["통일의 민족적 필요성은?",["민족의 동질성 회복","군사비 증가","국제 갈등 심화","사회적 분열"],0,"통일은 민족의 이질화를 극복하고 동질성을 회복하는 데 도움이 된다."],
+["분단 비용의 의미는?",["분단으로 지속적으로 발생하는 비용","통일 이후 시설 건설 비용","통일로 얻는 경제적 이익","외국에 지급하는 원조"],0,"군사비와 사회적 갈등 등 분단 상태에서 계속 발생하는 비용이다."],
+["통일 이후 제도와 시설을 통합하는 데 드는 비용은?",["통일 비용","분단 비용","통일 편익","국방비"],0,"통일 비용은 통일 이후 제도와 사회 기반 시설을 통합하는 데 필요한 비용이다."],
+["통일을 통해 얻는 경제적·비경제적 이익은?",["통일 편익","분단 비용","통일 비용","외교 비용"],0,"통일 편익은 통일 이후 지속적으로 얻을 수 있는 이익이다."],
+["7·4 남북 공동 성명의 3대 원칙은?",["자주·평화·민족 대단결","자유·평등·박애","독립·중립·협력","경제·문화·정치"],0,"통일은 자주, 평화, 민족 대단결의 원칙에 따라 이루어져야 한다."],
+["1991년 남북 기본 합의서의 핵심은?",["상대방의 체제 인정과 존중","전쟁 선포","남북 교류 전면 중단","한반도 분할"],0,"남북은 서로의 체제를 인정하고 존중하기로 합의하였다."],
+["최초의 남북 정상 회담이 열린 해는?",["2000년","1972년","1991년","2018년"],0,"2000년 김대중 정부 때 최초의 남북 정상 회담이 열렸다."],
+["2018년 남북 정상이 발표한 선언은?",["판문점 선언","7·4 공동 성명","남북 기본 합의서","한일 기본 조약"],0,"2018년 남북 정상은 판문점 선언을 발표하였다."]
+]
+},
+{
+title:"4. 동아시아의 영토 갈등과 역사 갈등",
+summary:[
+"① 영토 분쟁의 원인: 역사적 배경과 해양 자원을 둘러싼 경쟁이 있다.",
+"② 쿠릴 열도(북방 도서): 일본과 러시아 사이의 영토 분쟁 지역이다.",
+"③ 센카쿠 열도(댜오위다오): 일본과 중국, 타이완 사이의 영토 분쟁 지역이다.",
+"④ 시사 군도(파라셀 제도): 중국과 베트남 사이의 영토 분쟁 지역이다.",
+"⑤ 난사 군도(스프래틀리 군도): 중국, 필리핀, 베트남, 말레이시아, 브루나이, 타이완 등이 영유권을 주장한다.",
+"⑥ 작은 섬을 두고 갈등하는 이유: 배타적 경제 수역(EEZ), 어업 자원, 해저 자원, 해상 교통로 확보와 관련이 있다.",
+"⑦ 일본의 역사 왜곡: 침략 전쟁과 식민 지배를 미화하거나 전쟁 범죄를 축소하는 문제가 있다.",
+"⑧ 독도: 우리나라의 역사적·지리적·국제법적으로 명백한 영토이다. 대한 제국 칙령 제41호(1900)에서 독도를 관할하도록 하였다.",
+"⑨ 1952년 평화선 선포: 이승만 정부가 인접 해양에 대한 주권을 선언하였다.",
+"⑩ 중국의 동북공정: 고조선, 고구려, 발해의 역사를 중국사로 편입하려는 역사 연구 사업이다."
+],
+questions:[
+["쿠릴 열도(북방 도서)의 분쟁 당사국은?",["일본과 러시아","한국과 중국","중국과 베트남","일본과 타이완"],0,"쿠릴 열도는 일본과 러시아 사이의 영토 분쟁 지역이다."],
+["센카쿠 열도(댜오위다오)의 분쟁과 관련된 국가는?",["일본·중국·타이완","한국·일본","중국·베트남","러시아·일본"],0,"센카쿠 열도는 일본과 중국, 타이완 사이의 분쟁 지역이다."],
+["시사 군도(파라셀 제도)의 분쟁 당사국은?",["중국과 베트남","일본과 러시아","한국과 일본","필리핀과 일본"],0,"시사 군도는 중국과 베트남 사이의 영토 분쟁 지역이다."],
+["여러 동남아 국가가 영유권을 주장하는 지역은?",["난사 군도","쿠릴 열도","독도","센카쿠 열도"],0,"난사 군도는 여러 국가가 영유권을 주장하는 지역이다."],
+["섬을 차지하려는 주요 이유가 아닌 것은?",["내륙 농지 확보","어업 자원 확보","해저 자원 확보","배타적 경제 수역 확보"],0,"섬 주변 해양 자원과 경제 수역, 해상 교통로 등이 주요 이유이다."],
+["독도를 관할하도록 한 대한 제국의 법령은?",["칙령 제41호","시마네현 고시 제40호","평화선 선언","남북 기본 합의서"],0,"대한 제국은 1900년 칙령 제41호로 독도를 관할하였다."],
+["중국의 동북공정이 편입하려 한 역사는?",["고조선·고구려·발해","조선·고려·신라","백제·가야·조선","일본·몽골·중국"],0,"동북공정은 고조선, 고구려, 발해 등의 역사를 중국사로 편입하려는 시도이다."],
+["일본이 독도를 자국 영토로 편입했다고 주장하는 근거는?",["1905년 시마네현 고시 제40호","1900년 대한 제국 칙령 제41호","1952년 평화선","1946년 연합국 최고 사령관 각서"],0,"일본은 1905년 시마네현 고시를 근거로 독도 영유권을 주장한다."]
+]
+},
+{
+title:"5. 세계 평화를 위한 우리나라의 노력",
+summary:[
+"① 지정학적 측면: 우리나라는 유라시아 대륙과 태평양을 연결하는 지리적 위치에 있다.",
+"② 경제적 측면: 1960년대 이후 경제 성장으로 세계 10위권의 경제 대국으로 성장하였다.",
+"③ 정치적 측면: 국제기구 활동과 국제 사회에서의 영향력이 증가하였다.",
+"④ 문화적 측면: 많은 국가 유산이 유네스코 세계 문화유산으로 등재되고 한류가 확산되었다.",
+"⑤ 분단 극복: 동아시아 지역의 군사적 대립과 긴장을 완화하여 세계 평화에 기여한다.",
+"⑥ 평화 유지 활동: 국제 연합(UN) 평화 유지군 파견 등을 통해 국제 분쟁 해결에 참여한다.",
+"⑦ 해외 원조: 빈곤과 기아로 고통받는 사람들에게 경제적·기술적 지원을 제공한다.",
+"⑧ 환경 보호: 친환경 산업 발전, 탄소 배출량 감소, 지구 온난화 방지에 참여한다.",
+"⑨ 국제기구 가입과 협력: 다른 나라들과 협력하여 국제 사회의 평화와 발전에 기여한다.",
+"⑩ 개인·민간 차원: 비정부 기구(NGO)에 참여하거나 평화 운동과 구호 활동을 실천할 수 있다."
+],
+questions:[
+["우리나라의 지정학적 특징은?",["유라시아 대륙과 태평양 연결","대륙과 완전히 단절","사막 중심의 위치","남아메리카와 연결"],0,"우리나라는 유라시아 대륙과 태평양을 연결하는 위치에 있다."],
+["국제 연합의 평화 유지 활동은?",["평화 유지군 파견","무역 장벽 확대","전쟁 지원","식민 지배"],0,"우리나라는 국제 연합의 평화 유지 활동에 참여해 왔다."],
+["ODA의 의미와 가장 관련 있는 활동은?",["공적 개발 원조","군사 무기 수출","국내 선거","역사 연구"],0,"공적 개발 원조는 개발도상국의 발전을 돕기 위한 지원이다."],
+["KOICA의 활동과 관련 있는 것은?",["국제 개발 협력","영토 분쟁","군사 재판","국내 선거"],0,"한국국제협력단(KOICA)은 개발도상국에 다양한 원조 사업을 제공한다."],
+["세계 평화를 위한 환경 보호 활동은?",["탄소 배출량 감소","자원 낭비","산림 파괴","오염 물질 증가"],0,"탄소 배출량을 줄이고 환경을 보호하는 것은 세계 평화와 지속 가능한 발전에 도움이 된다."],
+["NGO의 특징은?",["비정부 기구","국가 정부 기관","군사 조직","국제 재판소"],0,"NGO는 정부와 관계없이 시민들이 자발적으로 만든 단체이다."],
+["우리나라의 세계 평화 기여 방안이 아닌 것은?",["국제 갈등 조장","해외 원조","평화 유지 활동","환경 보호"],0,"국제 갈등을 조장하는 것이 아니라 협력과 평화를 위해 노력해야 한다."]
+]
+}
+];
+
+const state=JSON.parse(localStorage.getItem("historyMaster")||'{"done":[],"wrong":[],"best":0}');
+let current=[],index=0,score=0,mode="unit",unitIndex=0,answered=false;
+const shuffle=a=>[...a].sort(()=>Math.random()-.5);
+
+function save(){localStorage.setItem("historyMaster",JSON.stringify(state));}
+function render(){
+document.getElementById("units").innerHTML=units.map((u,i)=>`
+<div class="card">
+<div class="unit"><h2>${u.title}</h2><span class="tag">${state.done.includes(i)?"암기 완료":"학습 전"}</span></div>
+<div class="small">${u.summary.length}개 핵심 정리 · ${u.questions.length}개 기본 문제</div>
+<div class="progress"><div style="width:${state.done.includes(i)?100:0}%"></div></div>
+<details><summary>📖 핵심 내용 암기하기</summary>
+${u.summary.map(s=>`<p class="small">${s}</p>`).join("")}
+</details>
+<label class="check"><input type="checkbox" ${state.done.includes(i)?"checked":""} onchange="toggleDone(${i},this.checked)"> 이 단원 암기 완료!</label>
+<button onclick="startUnit(${i})" ${state.done.includes(i)?"":"disabled"}>📝 단원 문제 풀기</button>
+</div>`).join("");
+let n=state.done.length;
+document.getElementById("totalBar").style.width=n/5*100+"%";
+document.getElementById("totalText").textContent=`암기 완료 ${n} / 5 단원`;
+document.getElementById("status").textContent=`${n}개 단원 완료 · 오답 ${state.wrong.length}개`;
+document.getElementById("examButton").disabled=n!==5;
+document.getElementById("wrongList").textContent=state.wrong.length?`저장된 오답 ${state.wrong.length}개`: "아직 틀린 문제가 없어.";
+document.getElementById("videos").innerHTML=videos.map(v=>`<p>▶ <a href="${v[1]}" target="_blank">${v[0]} 시청하기</a></p>`).join("");
+}
+function toggleDone(i,checked){
+if(checked&&!state.done.includes(i))state.done.push(i);
+if(!checked)state.done=state.done.filter(x=>x!==i);
+save();render();
+}
+function startUnit(i){
+unitIndex=i;mode="unit";
+current=shuffle(units[i].questions).map(q=>({q,unit:i}));
+index=0;score=0;showQuiz();
+}
+function startExam(){
+if(state.done.length!==5)return;
+mode="exam";
+current=shuffle(units.flatMap((u,i)=>u.questions.map(q=>({q,unit:i}))));
+current=current.slice(0,20);
+index=0;score=0;showQuiz();
+}
+function reviewWrong(){
+if(!state.wrong.length)return alert("아직 오답이 없어!");
+mode="review";
+current=shuffle(state.wrong).map(w=>({q:w.q,unit:w.unit}));
+index=0;score=0;showQuiz();
+}
+function showQuiz(){
+document.getElementById("quiz").style.display="block";
+document.getElementById("quiz").scrollIntoView({behavior:"smooth"});
+renderQuestion();
+}
+function renderQuestion(){
+answered=false;
+let item=current[index],q=item.q;
+document.getElementById("quizTag").textContent=mode==="exam"?"실전 모의고사":units[item.unit].title;
+document.getElementById("question").textContent=(index+1)+". "+q[0];
+document.getElementById("count").textContent=`${index+1} / ${current.length} 문제`;
+document.getElementById("feedback").innerHTML="";
+document.getElementById("nextButton").style.display="none";
+let options=shuffle(q[1].map((v,i)=>({v,correct:i===q[2]})));
+document.getElementById("options").innerHTML=options.map((o,i)=>`<button class="option" onclick="answer(${i})" data-correct="${o.correct}">${i+1}. ${o.v}</button>`).join("");
+}
+function answer(i){
+if(answered)return;
+answered=true;
+let buttons=[...document.querySelectorAll(".option")],b=buttons[i],correct=b.dataset.correct==="true";
+buttons.forEach(x=>{
+x.disabled=true;
+if(x.dataset.correct==="true")x.classList.add("correct");
+});
+let item=current[index],q=item.q;
+if(correct)score++;
+else{
+b.classList.add("wrong");
+state.wrong.push({q,unit:item.unit});
+save();
+}
+document.getElementById("feedback").innerHTML=
+`<strong class="${correct?"green":""}">${correct?"정답! 🎉":"오답! 정답은 "+q[1][q[2]]}</strong><p class="small">${q[3]}</p>`;
+document.getElementById("nextButton").style.display="inline-block";
+document.getElementById("nextButton").textContent=index===current.length-1?"결과 확인":"다음 문제 →";
+}
+function nextQuestion(){
+if(!answered)return;
+index++;
+if(index<current.length)renderQuestion();
+else finish();
+}
+function finish(){
+if(mode==="exam")state.best=Math.max(state.best,score);
+save();
+document.getElementById("question").textContent="🎉 학습 완료!";
+document.getElementById("options").innerHTML="";
+document.getElementById("feedback").innerHTML=`<h2>점수: ${score} / ${current.length}</h2><p class="small">${Math.round(score/current.length*100)}점</p>${mode==="exam"?"최고 점수: "+state.best+"점": "틀린 문제는 오답 노트에서 다시 풀 수 있어."}`;
+document.getElementById("count").textContent="수고했어!";
+document.getElementById("nextButton").style.display="none";
+}
+function closeQuiz(){
+document.getElementById("quiz").style.display="none";
+render();
+}
+render();
+</script>
+</body>
+</html>
